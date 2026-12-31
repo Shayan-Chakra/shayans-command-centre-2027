@@ -18,6 +18,7 @@ import {
   formatFullDate,
   formatMonthShort,
   formatTime12,
+  formatTimeRange12,
   formatWeekdayLong,
   formatWeekdayShort,
   getKolkataTodayKey,
@@ -54,6 +55,7 @@ interface TodayViewProps {
   onUpdateDayLabel: (dateKey: string, label: string) => void;
   onToggleBlock: (dateKey: string, blockId: string) => void;
   onUseTemplateForNewDays: (dateKey: string) => void;
+  onApplyLatestRoutine?: (dateKey: string) => void;
   onSetWater: (dateKey: string, water: number) => void;
   onSetWaterGoal: (dateKey: string, wg: number) => void;
   onToggleSupp: (dateKey: string, suppId: string) => void;
@@ -77,6 +79,7 @@ export const TodayView: React.FC<TodayViewProps> = ({
   onUpdateDayLabel,
   onToggleBlock,
   onUseTemplateForNewDays,
+  onApplyLatestRoutine,
   onSetWater,
   onSetWaterGoal,
   onToggleSupp,
@@ -385,30 +388,53 @@ export const TodayView: React.FC<TodayViewProps> = ({
           </div>
 
           <div className="tl">
-            {snap.sched.map((blk) => (
-              <div key={blk.id} className={`tl-row${blk.done ? ' done' : ''}`}>
-                <span className="tl-time tm">{formatTime12(blk.time)}</span>
-                <button
-                  type="button"
-                  className={`chk${blk.done ? ' on' : ''}`}
-                  style={{
-                    background: blk.done ? 'var(--fitness)' : 'transparent',
-                    borderColor: blk.done ? 'transparent' : 'var(--line)',
-                  }}
-                  aria-label={`Toggle ${blk.title}`}
-                  onClick={() => onToggleBlock(selectedDate, blk.id)}
+            {snap.sched.map((blk) => {
+              const isCollege = blk.kind === 'college';
+              const showResearchNote = isCollege && blk.title.includes('SQLiteVerify');
+              return (
+                <div
+                  key={blk.id}
+                  className={`tl-row${isCollege ? ' college' : ''}${blk.done ? ' done' : ''}`}
                 >
-                  {blk.done && <IconCheck />}
-                </button>
-                <button
-                  type="button"
-                  className="tx"
-                  onClick={() => modals.openEditBlock(blk)}
-                >
-                  {blk.title}
-                </button>
-              </div>
-            ))}
+                  <span className="tl-time tm">
+                    {formatTimeRange12(blk.time, blk.endTime)}
+                  </span>
+                  <button
+                    type="button"
+                    className={`chk${blk.done ? ' on' : ''}`}
+                    style={
+                      isCollege
+                        ? undefined
+                        : {
+                            background: blk.done ? 'var(--fitness)' : 'transparent',
+                            borderColor: blk.done ? 'transparent' : 'var(--line)',
+                          }
+                    }
+                    aria-label={`Toggle ${blk.title}`}
+                    onClick={() => onToggleBlock(selectedDate, blk.id)}
+                  >
+                    {blk.done && <IconCheck />}
+                  </button>
+                  <div className="tl-main">
+                    <div className="tl-head">
+                      {isCollege && <span className="college-badge">COLLEGE</span>}
+                      <button
+                        type="button"
+                        className="tx"
+                        onClick={() => modals.openEditBlock(blk)}
+                      >
+                        {blk.title}
+                      </button>
+                    </div>
+                    {showResearchNote && (
+                      <div className="research-note">
+                        Mark attendance within 15 minutes of the scheduled research start.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
           </div>
 
           <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 16 }}>
@@ -422,6 +448,15 @@ export const TodayView: React.FC<TodayViewProps> = ({
             >
               {tr.useForNewDays}
             </button>
+            {snap.legacyCustom && onApplyLatestRoutine && (
+              <button
+                type="button"
+                className="btn sm"
+                onClick={() => onApplyLatestRoutine(selectedDate)}
+              >
+                Update day to latest routine
+              </button>
+            )}
           </div>
         </div>
 

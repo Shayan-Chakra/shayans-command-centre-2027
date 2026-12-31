@@ -724,18 +724,54 @@ select.fi {
 }
 
 /* Schedule timeline */
+.tl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  container-type: inline-size;
+}
+
 .tl-row {
   display: flex;
-  align-items: center;
-  gap: 10px;
+  align-items: flex-start;
+  gap: 8px;
   padding: 7px 0;
 }
 
 .tl-time {
-  width: 62px;
-  flex-shrink: 0;
-  font-size: 12.5px;
+  width: auto;
+  min-width: 132px;
+  flex: 0 0 auto;
+  font-size: 12px;
+  line-height: 1.5;
+  padding-top: 1px;
   color: var(--muted);
+  white-space: nowrap;
+}
+
+.tl-row .chk {
+  margin-top: 1px;
+}
+
+.tl-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.tl-head {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 4px 7px;
+}
+
+.tl-row .tx {
+  flex: 1 1 120px;
+  min-width: 0;
+  text-align: left;
+  font-size: 14px;
+  line-height: 1.4;
+  word-break: break-word;
 }
 
 .tl-row.done .tx {
@@ -743,10 +779,159 @@ select.fi {
   color: var(--muted);
 }
 
-.tl-row .tx {
-  flex: 1;
-  text-align: left;
-  font-size: 14px;
+.tl-row.college {
+  background: #EFF6FF;
+  border: 1px solid rgba(37, 99, 235, 0.2);
+  border-left: 3.5px solid #2563EB;
+  border-radius: 12px;
+  padding: 10px 12px;
+  margin: 4px 0;
+}
+
+.tl-row.college .tl-time {
+  color: #1E40AF;
+}
+
+.tl-row.college .tx {
+  font-weight: 600;
+  color: #1E3A8A;
+}
+
+.tl-row.college .chk {
+  background: transparent;
+  border-color: #3B82F6;
+}
+
+.tl-row.college .chk.on {
+  background: #2563EB;
+  border-color: transparent;
+}
+
+.college-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  line-height: 1.4;
+  text-transform: uppercase;
+  background: #1D4ED8;
+  color: #FFFFFF;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+.research-note {
+  margin-top: 4px;
+  font-size: 12px;
+  line-height: 1.4;
+  font-weight: 500;
+  color: #1E40AF;
+}
+
+.tl-row.college.done {
+  background: #F4F7FD;
+  border-color: rgba(37, 99, 235, 0.14);
+  border-left-color: #60A5FA;
+}
+
+.tl-row.college.done .tx {
+  color: #475569;
+  text-decoration: line-through;
+}
+
+.tl-row.college.done .tl-time,
+.tl-row.college.done .research-note {
+  color: #475569;
+}
+
+.tl-row.college.done .college-badge {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+[data-theme='dark'] .tl-row.college {
+  background: color-mix(in srgb, #3B82F6 16%, var(--card));
+  border-color: rgba(96, 165, 250, 0.28);
+  border-left-color: #60A5FA;
+}
+
+[data-theme='dark'] .tl-row.college .tl-time {
+  color: #93C5FD;
+}
+
+[data-theme='dark'] .tl-row.college .tx {
+  color: #EFF6FF;
+}
+
+[data-theme='dark'] .tl-row.college .chk {
+  border-color: #60A5FA;
+}
+
+[data-theme='dark'] .tl-row.college .chk.on {
+  background: #2563EB;
+  border-color: transparent;
+}
+
+[data-theme='dark'] .college-badge {
+  background: #60A5FA;
+  color: #0F172A;
+}
+
+[data-theme='dark'] .research-note {
+  color: #BFDBFE;
+}
+
+[data-theme='dark'] .tl-row.college.done {
+  background: color-mix(in srgb, #3B82F6 9%, var(--card));
+  border-color: rgba(96, 165, 250, 0.18);
+  border-left-color: #3B82F6;
+}
+
+[data-theme='dark'] .tl-row.college.done .tx {
+  color: #94A3B8;
+  text-decoration: line-through;
+}
+
+[data-theme='dark'] .tl-row.college.done .tl-time {
+  color: #93C5FD;
+}
+
+[data-theme='dark'] .tl-row.college.done .research-note {
+  color: #94A3B8;
+}
+
+[data-theme='dark'] .tl-row.college.done .college-badge {
+  background: #93C5FD;
+  color: #0F172A;
+}
+
+@container (max-width: 310px) {
+  .tl-row {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 3px;
+    align-items: start;
+  }
+  .tl-time {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    padding-top: 0;
+    white-space: normal;
+  }
+  .tl-row .chk {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 1px;
+  }
+  .tl-main {
+    grid-column: 2;
+    grid-row: 2;
+  }
 }
 
 /* Trackers */
@@ -1589,6 +1774,29 @@ dialog::backdrop {
   }
   .meal {
     grid-template-columns: 1fr;
+  }
+  .tl-row {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 3px;
+    align-items: start;
+  }
+  .tl-time {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    min-width: 0;
+    padding-top: 0;
+    white-space: normal;
+  }
+  .tl-row .chk {
+    grid-column: 1;
+    grid-row: 2;
+    margin-top: 1px;
+  }
+  .tl-main {
+    grid-column: 2;
+    grid-row: 2;
   }
   .vb {
     grid-template-columns: repeat(2, minmax(0, 1fr));

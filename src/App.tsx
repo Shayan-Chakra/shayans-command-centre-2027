@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  BlockKind,
   CategoryId,
   CurrencyCode,
   ExpenseCategory,
@@ -7,13 +8,15 @@ import {
   LangCode,
   PlannerData,
   RouteId,
+  WeekdayKey,
 } from './types/planner';
-import { getDaySnapshot } from './utils/calculations';
+import { buildDefaultScheduleForDate, getDaySnapshot } from './utils/calculations';
 import {
   addDays,
   formatMinutesSeconds,
   getInitialSelectedDate,
   getKolkataTodayKey,
+  getWeekdayKey,
   isPhase2Date,
 } from './utils/dates';
 import {
@@ -23,7 +26,11 @@ import {
   saveStoredPlanner,
 } from './utils/storage';
 import { runAssistantCommand } from './utils/assistant';
-import { createBlankPlanner, createSeed2027Planner } from './data/seed2027';
+import {
+  createBlankPlanner,
+  createSeed2027Planner,
+  PHASE2_TEMPLATES_BY_WEEKDAY,
+} from './data/seed2027';
 import { Header } from './components/Header';
 import { TodayView } from './components/views/TodayView';
 import { WorkView } from './components/views/WorkView';
@@ -311,16 +318,48 @@ export const App: React.FC = () => {
             }
             onUseTemplateForNewDays={(dk) => {
               const snap = getDaySnapshot(data, dk);
-              const blocks = snap.sched.map((b) => ({ time: b.time, title: b.title }));
-              commit((prev) => ({
-                ...prev,
-                ...(isPhase2Date(dk) ? { templatePhase2: blocks } : { template: blocks }),
+              const blocks = snap.sched.map((b) => ({
+                time: b.time,
+                ...(b.endTime ? { endTime: b.endTime } : {}),
+                title: b.title,
+                ...(b.kind ? { kind: b.kind } : {}),
               }));
-              showToast(
-                isPhase2Date(dk)
-                  ? 'Saved as Phase 2 (Jan 19 onward) default schedule.'
-                  : 'Saved as Phase 1 (Jan 1–18) default schedule.'
-              );
+              if (isPhase2Date(dk)) {
+                const wk: WeekdayKey = getWeekdayKey(dk);
+                commit((prev) => ({
+                  ...prev,
+                  templatePhase2ByWeekday: {
+                    ...(prev.templatePhase2ByWeekday ?? PHASE2_TEMPLATES_BY_WEEKDAY),
+                    [wk]: blocks,
+                  },
+                  templatePhase2: blocks,
+                }));
+                showToast(`Saved as Phase 2 ${wk} default schedule.`);
+              } else {
+                commit((prev) => ({
+                  ...prev,
+                  template: blocks,
+                }));
+                showToast('Saved as Phase 1 (Jan 1–18) default schedule.');
+              }
+            }}
+            onApplyLatestRoutine={(dk: string) => {
+              commit((prev) => {
+                const snap = getDaySnapshot(prev, dk);
+                const nextDay = {
+                  ...snap,
+                  sched: buildDefaultScheduleForDate(prev, dk),
+                };
+                delete nextDay.legacyCustom;
+                return {
+                  ...prev,
+                  days: {
+                    ...prev.days,
+                    [dk]: nextDay,
+                  },
+                };
+              });
+              showToast('Updated day to latest routine.');
             }}
             onSetWater={(dk, water) => updateDay(dk, (s) => ({ ...s, water }))}
             onSetWaterGoal={(dk, wg) => updateDay(dk, (s) => ({ ...s, wg }))}
@@ -734,11 +773,37 @@ export const App: React.FC = () => {
           commit(() => imported);
           showToast('Backup imported.');
         }}
-        onSaveBlock={(title, time, existingId) =>
+        onSaveBlock={(
+          title: string,
+          time: string,
+          endTime: string,
+          kind: BlockKind,
+          existingId?: string
+        ) =>
           updateDay(selectedDate, (snap) => {
+            const trimmedEnd = endTime.trim();
             const nextSched = existingId
-              ? snap.sched.map((b) => (b.id === existingId ? { ...b, title, time } : b))
-              : [...snap.sched, { id: uid('b'), title, time, done: false }];
+              ? snap.sched.map((b) => {
+                  if (b.id !== existingId) return b;
+                  const updated = { ...b, title, time, kind };
+                  if (trimmedEnd) {
+                    updated.endTime = trimmedEnd;
+                  } else {
+                    delete updated.endTime;
+                  }
+                  return updated;
+                })
+              : [
+                  ...snap.sched,
+                  {
+                    id: uid('b'),
+                    title,
+                    time,
+                    ...(trimmedEnd ? { endTime: trimmedEnd } : {}),
+                    kind,
+                    done: false,
+                  },
+                ];
             nextSched.sort((a, b) => a.time.localeCompare(b.time));
             return { ...snap, sched: nextSched };
           })

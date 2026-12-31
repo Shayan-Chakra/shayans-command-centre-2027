@@ -1,9 +1,18 @@
-import { LangCode } from '../types/planner';
+import { LangCode, WeekdayKey } from '../types/planner';
 
 export const KOLKATA_TZ = 'Asia/Kolkata';
 export const PLAN_YEAR = 2027;
 export const PLAN_START_DATE = '2027-01-01';
 export const PHASE2_START_DATE = '2027-01-19';
+export const WEEKDAY_KEYS: WeekdayKey[] = [
+  'sunday',
+  'monday',
+  'tuesday',
+  'wednesday',
+  'thursday',
+  'friday',
+  'saturday',
+];
 
 const LOCALE_MAP: Record<LangCode, string> = {
   en: 'en-IN',
@@ -76,6 +85,11 @@ export function getDayOfWeek(dateKey: string): number {
   return new Date(Date.UTC(y, m - 1, d)).getUTCDay();
 }
 
+/** Returns canonical weekday key using pure UTC calendar math. */
+export function getWeekdayKey(dateKey: string): WeekdayKey {
+  return WEEKDAY_KEYS[getDayOfWeek(dateKey)];
+}
+
 /** Returns Monday YYYY-MM-DD of the week containing dateKey. */
 export function getMondayOfWeek(dateKey: string): string {
   const dow = getDayOfWeek(dateKey);
@@ -143,10 +157,19 @@ export function formatTime12(hhmm: string): string {
   const [hStr, mStr] = hhmm.split(':');
   const h = Number(hStr);
   const m = Number(mStr);
-  if (Number.isNaN(h) || Number.isNaN(m)) return '';
+  if (Number.isNaN(h) || Number.isNaN(m) || h < 0 || m < 0 || m > 59) return '';
+  if (h === 24 && m === 0) return '12:00 AM';
+  if (h > 23) return '';
   const period = h >= 12 ? 'PM' : 'AM';
   const h12 = h % 12 === 0 ? 12 : h % 12;
   return `${h12}:${pad2(m)} ${period}`;
+}
+
+export function formatTimeRange12(start: string, end?: string): string {
+  const startLabel = formatTime12(start);
+  if (!startLabel || !end) return startLabel;
+  const endLabel = formatTime12(end);
+  return endLabel ? `${startLabel} – ${endLabel}` : startLabel;
 }
 
 export function capitalize(str: string): string {

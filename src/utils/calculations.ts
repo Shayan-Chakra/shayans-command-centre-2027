@@ -4,13 +4,23 @@ import {
   PlannerData,
   RoutineStep,
   ScheduleBlock,
+  ScheduleTemplateItem,
   SupplementItem,
 } from '../types/planner';
-import { isPhase2Date, isWithinRange } from './dates';
+import { PHASE2_TEMPLATES_BY_WEEKDAY } from '../data/seed2027';
+import { getWeekdayKey, isPhase2Date, isWithinRange } from './dates';
 
-export function getTemplateForDate(data: PlannerData, dateKey: string) {
-  if (isPhase2Date(dateKey) && data.templatePhase2 && data.templatePhase2.length > 0) {
-    return data.templatePhase2;
+export function getTemplateForDate(data: PlannerData, dateKey: string): ScheduleTemplateItem[] {
+  if (isPhase2Date(dateKey)) {
+    const weekday = getWeekdayKey(dateKey);
+    const weekdayTemplate = data.templatePhase2ByWeekday?.[weekday];
+    if (weekdayTemplate && weekdayTemplate.length > 0) {
+      return weekdayTemplate;
+    }
+    if (data.templatePhase2 && data.templatePhase2.length > 0) {
+      return data.templatePhase2;
+    }
+    return PHASE2_TEMPLATES_BY_WEEKDAY[weekday];
   }
   return data.template;
 }
@@ -20,7 +30,9 @@ export function buildDefaultScheduleForDate(data: PlannerData, dateKey: string):
   return tpl.map((item, idx) => ({
     id: `b${idx}`,
     time: item.time,
+    ...(item.endTime ? { endTime: item.endTime } : {}),
     title: item.title,
+    ...(item.kind ? { kind: item.kind } : {}),
     done: false,
   }));
 }
@@ -41,6 +53,7 @@ export function getDaySnapshot(data: PlannerData, dateKey: string): DayData {
         existing.sched && existing.sched.length > 0
           ? existing.sched
           : buildDefaultScheduleForDate(data, dateKey),
+      ...(existing.legacyCustom !== undefined ? { legacyCustom: existing.legacyCustom } : {}),
     };
   }
   return {

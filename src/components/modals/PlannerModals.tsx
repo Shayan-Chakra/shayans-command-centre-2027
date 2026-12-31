@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BillItem,
+  BlockKind,
   CalendarEvent,
   CategoryId,
   ExpenseCategory,
@@ -59,7 +60,13 @@ interface PlannerModalsProps {
   onConfirmReset2027: () => void;
   onConfirmBlank: () => void;
   onConfirmImport: (imported: PlannerData) => void;
-  onSaveBlock: (title: string, time: string, existingId?: string) => void;
+  onSaveBlock: (
+    title: string,
+    time: string,
+    endTime: string,
+    kind: BlockKind,
+    existingId?: string
+  ) => void;
   onDeleteBlock: (id: string) => void;
   onSaveHabit: (name: string, cat: CategoryId, existingId?: string) => void;
   onDeleteHabit: (id: string) => void;
@@ -87,6 +94,18 @@ interface PlannerModalsProps {
 }
 
 const CAT_IDS: CategoryId[] = ['work', 'fitness', 'self', 'home', 'personal'];
+const BLOCK_KINDS: { value: BlockKind; label: string }[] = [
+  { value: 'college', label: 'College' },
+  { value: 'study', label: 'Study' },
+  { value: 'fitness', label: 'Fitness' },
+  { value: 'rest', label: 'Rest' },
+  { value: 'meal', label: 'Meal' },
+  { value: 'travel', label: 'Travel' },
+  { value: 'career', label: 'Career' },
+  { value: 'personal', label: 'Personal' },
+  { value: 'sleep', label: 'Sleep' },
+  { value: 'break', label: 'Break' },
+];
 const EXP_CATS: ExpenseCategory[] = ['Food', 'Transport', 'Shopping', 'Home', 'Health', 'Fun', 'Other'];
 const GRAD_NAMES = ['Sea', 'Sage', 'Coral', 'Honey', 'Peach', 'Rose'];
 
@@ -140,6 +159,8 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
   const [title, setTitle] = useState('');
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
+  const [endTime, setEndTime] = useState('');
+  const [blockKind, setBlockKind] = useState<BlockKind>('personal');
   const [cat, setCat] = useState<CategoryId>('personal');
   const [project, setProject] = useState('');
   const [pri, setPri] = useState<1 | 2 | 3>(2);
@@ -178,6 +199,8 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
       case 'block':
         setTitle(modal.block?.title ?? '');
         setTime(modal.block?.time ?? '12:00');
+        setEndTime(modal.block?.endTime ?? '');
+        setBlockKind(modal.block?.kind ?? 'personal');
         break;
       case 'habit':
         setTitle(modal.habit?.name ?? '');
@@ -369,7 +392,7 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
           onSubmit={(e) => {
             e.preventDefault();
             if (!title.trim()) return;
-            onSaveBlock(title.trim(), time || '12:00', modal.block?.id);
+            onSaveBlock(title.trim(), time || '12:00', endTime, blockKind, modal.block?.id);
             onClose();
           }}
         >
@@ -379,8 +402,28 @@ export const PlannerModals: React.FC<PlannerModalsProps> = ({
             <input id="blk-title" type="text" className="fi" required value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="fld">
-            <label htmlFor="blk-time">{tr.time}</label>
+            <label htmlFor="blk-time">Start time</label>
             <input id="blk-time" type="time" className="fi" required value={time} onChange={(e) => setTime(e.target.value)} />
+          </div>
+          <div className="fld">
+            <label htmlFor="blk-end-time">End time</label>
+            <input id="blk-end-time" type="time" className="fi" value={endTime} onChange={(e) => setEndTime(e.target.value)} />
+          </div>
+          <div className="fld">
+            <label htmlFor="blk-kind">Block kind</label>
+            <select
+              id="blk-kind"
+              className="fi"
+              style={{ width: '100%' }}
+              value={blockKind}
+              onChange={(e) => setBlockKind(e.target.value as BlockKind)}
+            >
+              {BLOCK_KINDS.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                </option>
+              ))}
+            </select>
           </div>
           <div className="dlg-foot">
             {modal.block && (

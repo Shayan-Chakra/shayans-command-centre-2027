@@ -1,5 +1,6 @@
 import {
   BillItem,
+  BlockKind,
   CalendarEvent,
   CategoryId,
   DayData,
@@ -17,10 +18,21 @@ import {
   ScheduleTemplateItem,
   SupplementItem,
   VisionItem,
+  WeekdayKey,
   WorkoutItem,
 } from '../types/planner';
-import { getKolkataTodayKey } from './dates';
-import { createBlankPlanner, createSeed2027Planner } from '../data/seed2027';
+import { getKolkataTodayKey, WEEKDAY_KEYS } from './dates';
+import { buildDefaultScheduleForDate } from './calculations';
+import {
+  CURRENT_MIGRATION_VERSION,
+  PHASE1_TEMPLATE,
+  PHASE2_TEMPLATE,
+  PHASE2_TEMPLATES_BY_WEEKDAY,
+  createBlankPlanner,
+  createSeed2027Planner,
+} from '../data/seed2027';
+
+export { CURRENT_MIGRATION_VERSION };
 
 export const STORAGE_KEY = 'shayan-command-centre-2027-v1';
 
@@ -35,6 +47,89 @@ const VALID_EXPENSE_CATS: ExpenseCategory[] = [
   'Fun',
   'Other',
 ];
+const VALID_BLOCK_KINDS: BlockKind[] = [
+  'college',
+  'study',
+  'fitness',
+  'rest',
+  'meal',
+  'travel',
+  'career',
+  'personal',
+  'sleep',
+  'break',
+];
+
+const LEGACY_V1_PHASE1_SIGNATURE: ReadonlyArray<{ time: string; title: string }> = [
+  { time: '07:30', title: 'Wake up, hydrate & morning mobility' },
+  { time: '08:15', title: 'Breakfast & calm morning start' },
+  { time: '09:00', title: 'Banking 1 (1 hr): Quant — Viral Math & DI' },
+  { time: '10:00', title: 'Banking 2 (1 hr): Reasoning Ability' },
+  { time: '11:00', title: 'Banking 3 (1 hr): English — Editorial & RC' },
+  { time: '12:00', title: 'Banking 4 (1 hr): Banking & General Awareness' },
+  { time: '13:15', title: 'Lunch & midday breather' },
+  { time: '14:00', title: 'Banking 5 (1 hr): Editable Subject 5' },
+  { time: '15:30', title: 'Protected afternoon rest / recovery' },
+  { time: '17:00', title: 'SOC Career Prep & Technical Labs (CyberChef / Wazuh)' },
+  { time: '18:15', title: 'Physical training / Fitness consistency' },
+  { time: '19:30', title: 'Dinner (7:30 PM – 8:00 PM)' },
+  { time: '20:15', title: 'Partner time, family & personal rest' },
+  { time: '22:00', title: 'Unwind, review tomorrow & sleep' },
+];
+
+const LEGACY_V1_PHASE2_SIGNATURE: ReadonlyArray<{ time: string; title: string }> = [
+  { time: '07:00', title: 'Banking 1 (1 hr): Quant — Viral Math & DI' },
+  { time: '08:00', title: 'Banking 2 (1 hr): Reasoning Ability' },
+  { time: '09:00', title: 'Breakfast & MSc college prep' },
+  { time: '10:00', title: 'MSc Digital Forensics — College Classes (Editable)' },
+  { time: '13:30', title: 'College Finish & Return to PG (~2:00 PM · Editable)' },
+  { time: '14:00', title: 'Lunch & settle in at PG' },
+  { time: '14:30', title: 'Banking 3 (1 hr): English — Editorial & RC' },
+  { time: '15:30', title: 'Protected Afternoon Nap & Recovery (3:30–5:00 PM)' },
+  { time: '17:00', title: 'SQLiteVerify Research (5:00–6:00 PM · Attendance pending)' },
+  { time: '18:15', title: 'Physical training / Fitness consistency' },
+  { time: '19:30', title: 'Dinner (7:30 PM – 8:00 PM)' },
+  { time: '20:00', title: 'Banking 4 (1 hr): Banking & General Awareness' },
+  { time: '21:00', title: 'Banking 5 (1 hr): Editable Subject 5' },
+  { time: '22:00', title: 'Partner time, mental peace & sleep prep' },
+];
+
+const LEGACY_V1_TITLES = new Set<string>([
+  ...LEGACY_V1_PHASE1_SIGNATURE.map((item) => item.title),
+  ...LEGACY_V1_PHASE2_SIGNATURE.map((item) => item.title),
+]);
+
+const LEGACY_V1_HABIT_NAMES: Record<string, string> = {
+  'h-b1': 'Banking 1 (1h): Quant · Viral Math & DI',
+  'h-b2': 'Banking 2 (1h): Reasoning Ability',
+  'h-b3': 'Banking 3 (1h): English · Editorial & RC',
+  'h-b4': 'Banking 4 (1h): Banking & General Awareness',
+  'h-fit': 'Physical training consistency',
+};
+
+const LEGACY_V1_HB5_NAME = 'Banking 5 (1h): Editable Subject 5';
+
+const LEGACY_V1_MORNING_STEPS: Record<string, string> = {
+  'm-p1-0': 'Drink a glass of water',
+  'm-p1-1': 'Morning mobility & sunlight',
+  'm-p1-2': 'Calm breakfast',
+  'm-p1-3': 'Review today’s 5 banking slots & SOC priority',
+  'm-p2-0': 'Drink a glass of water',
+  'm-p2-1': 'Quick morning stretch before Banking 1',
+  'm-p2-2': 'Breakfast & pack MSc college kit',
+  'm-p2-3': 'Check college end time & PG return buffer',
+};
+
+const LEGACY_V1_EVENING_STEPS: Record<string, string> = {
+  'e-p1-0': 'Dinner (7:30–8:00 PM)',
+  'e-p1-1': 'Partner check-in & unhurried presence',
+  'e-p1-2': 'Log banking practice mistakes & pending topics',
+  'e-p1-3': 'Phone away & calm sleep prep',
+  'e-p2-0': 'Verify SQLiteVerify attendance & progress log',
+  'e-p2-1': 'Dinner (7:30–8:00 PM)',
+  'e-p2-2': 'Partner time, mental peace & decompression',
+  'e-p2-3': 'Pack for tomorrow & sleep',
+};
 
 function dedupeById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
@@ -65,15 +160,57 @@ function normalizeCat(v: unknown, fallback: CategoryId = 'personal'): CategoryId
     : fallback;
 }
 
+function normalizeBlockKind(v: unknown): BlockKind | undefined {
+  return typeof v === 'string' && (VALID_BLOCK_KINDS as string[]).includes(v)
+    ? (v as BlockKind)
+    : undefined;
+}
+
+function normalizeTemplateItem(x: Record<string, unknown>): ScheduleTemplateItem {
+  const endTime = asStr(x.endTime, '').trim();
+  const kind = normalizeBlockKind(x.kind);
+  return {
+    time: asStr(x.time, '09:00'),
+    ...(endTime ? { endTime } : {}),
+    title: asStr(x.title, 'Block').trim() || 'Block',
+    ...(kind ? { kind } : {}),
+  };
+}
+
+function cloneTemplate(items: ScheduleTemplateItem[]): ScheduleTemplateItem[] {
+  return items.map((x) => ({ ...x }));
+}
+
+function clonePhase2ByWeekday(): Record<WeekdayKey, ScheduleTemplateItem[]> {
+  const out = {} as Record<WeekdayKey, ScheduleTemplateItem[]>;
+  for (const wk of WEEKDAY_KEYS) {
+    out[wk] = cloneTemplate(PHASE2_TEMPLATES_BY_WEEKDAY[wk]);
+  }
+  return out;
+}
+
 function normalizeTemplate(raw: unknown, fallback: ScheduleTemplateItem[]): ScheduleTemplateItem[] {
-  if (!Array.isArray(raw) || raw.length === 0) return fallback.map((x) => ({ ...x }));
+  if (!Array.isArray(raw) || raw.length === 0) return cloneTemplate(fallback);
   const cleaned = raw
     .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
-    .map((x) => ({
-      time: asStr(x.time, '09:00'),
-      title: asStr(x.title, 'Block').trim() || 'Block',
-    }));
-  return cleaned.length > 0 ? cleaned : fallback.map((x) => ({ ...x }));
+    .map(normalizeTemplateItem);
+  return cleaned.length > 0 ? cleaned : cloneTemplate(fallback);
+}
+
+function normalizeWeekdayTemplates(
+  raw: unknown
+): Record<WeekdayKey, ScheduleTemplateItem[]> | undefined {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return undefined;
+  const rawMap = raw as Record<string, unknown>;
+  const hasAnyWeekday = WEEKDAY_KEYS.some(
+    (wk) => Array.isArray(rawMap[wk]) && rawMap[wk].length > 0
+  );
+  if (!hasAnyWeekday) return undefined;
+  const out = {} as Record<WeekdayKey, ScheduleTemplateItem[]>;
+  for (const wk of WEEKDAY_KEYS) {
+    out[wk] = normalizeTemplate(rawMap[wk], PHASE2_TEMPLATES_BY_WEEKDAY[wk]);
+  }
+  return out;
 }
 
 export function normalizePlannerData(raw: unknown): PlannerData | null {
@@ -152,12 +289,18 @@ export function normalizePlannerData(raw: unknown): PlannerData | null {
       ? dedupeById(
           dObj.sched
             .filter((x): x is Record<string, unknown> => Boolean(x && typeof x === 'object'))
-            .map((x, idx) => ({
-              id: asStr(x.id, `b-${idx}`),
-              time: asStr(x.time, '09:00'),
-              title: asStr(x.title, 'Block'),
-              done: asBool(x.done, false),
-            }))
+            .map((x, idx) => {
+              const endTime = asStr(x.endTime, '').trim();
+              const kind = normalizeBlockKind(x.kind);
+              return {
+                id: asStr(x.id, `b-${idx}`),
+                time: asStr(x.time, '09:00'),
+                ...(endTime ? { endTime } : {}),
+                title: asStr(x.title, 'Block'),
+                ...(kind ? { kind } : {}),
+                done: asBool(x.done, false),
+              };
+            })
         )
       : [];
     days[k] = {
@@ -186,6 +329,7 @@ export function normalizePlannerData(raw: unknown): PlannerData | null {
           : {},
       pomo: Math.max(0, asNum(dObj.pomo, 0)),
       sched,
+      ...(typeof dObj.legacyCustom === 'boolean' ? { legacyCustom: dObj.legacyCustom } : {}),
     };
   }
 
@@ -451,9 +595,15 @@ export function normalizePlannerData(raw: unknown): PlannerData | null {
   const mins = Math.min(180, Math.max(1, Math.round(asNum(tRaw.mins, 25))));
 
   const template = normalizeTemplate(obj.template, base.template);
-  const templatePhase2 = obj.templatePhase2
-    ? normalizeTemplate(obj.templatePhase2, template)
-    : undefined;
+  const templatePhase2 =
+    Array.isArray(obj.templatePhase2) && obj.templatePhase2.length > 0
+      ? normalizeTemplate(obj.templatePhase2, template)
+      : undefined;
+  const templatePhase2ByWeekday = normalizeWeekdayTemplates(obj.templatePhase2ByWeekday);
+  const migrationVersion =
+    typeof obj.migrationVersion === 'number' && Number.isFinite(obj.migrationVersion)
+      ? obj.migrationVersion
+      : undefined;
 
   return {
     v: 1,
@@ -474,6 +624,8 @@ export function normalizePlannerData(raw: unknown): PlannerData | null {
     days,
     template,
     ...(templatePhase2 ? { templatePhase2 } : {}),
+    ...(templatePhase2ByWeekday ? { templatePhase2ByWeekday } : {}),
+    ...(migrationVersion !== undefined ? { migrationVersion } : {}),
     routines: {
       morning: mapRoutine(rRaw.morning, base.routines.morning),
       evening: mapRoutine(rRaw.evening, base.routines.evening),
@@ -545,13 +697,169 @@ export function parseAndValidateBackup(rawText: string): BackupParseResult {
   }
 }
 
+function matchesLegacySignature(
+  items: Array<{ time: string; endTime?: string; title: string; kind?: BlockKind }>,
+  sig: ReadonlyArray<{ time: string; title: string }>
+): boolean {
+  if (items.length !== sig.length) return false;
+  return items.every(
+    (item, idx) =>
+      !item.endTime &&
+      !item.kind &&
+      item.time === sig[idx].time &&
+      item.title === sig[idx].title
+  );
+}
+
+function normalizeRoutineText(text: string): string {
+  return text.replace(/\u2019/g, "'");
+}
+
+function migrateDayRecord(
+  day: DayData,
+  dateKey: string,
+  nextBase: PlannerData
+): DayData {
+  if (day.sched.length === 0) {
+    return { ...day };
+  }
+
+  const isUntouchedLegacy =
+    matchesLegacySignature(day.sched, LEGACY_V1_PHASE1_SIGNATURE) ||
+    matchesLegacySignature(day.sched, LEGACY_V1_PHASE2_SIGNATURE);
+  const hasCompletedBlock = day.sched.some((b) => b.done);
+
+  if (isUntouchedLegacy && !hasCompletedBlock) {
+    const { legacyCustom: _drop, ...restDay } = day;
+    return {
+      ...restDay,
+      sched: buildDefaultScheduleForDate(nextBase, dateKey),
+    };
+  }
+
+  const hasLegacyContent = day.sched.some(
+    (b) => LEGACY_V1_TITLES.has(b.title) || !b.endTime
+  );
+  const { legacyCustom: _prevFlag, ...restDay } = day;
+  return hasLegacyContent ? { ...restDay, legacyCustom: true } : restDay;
+}
+
+function migrateRoutineSteps(
+  steps: RoutineStep[],
+  legacyNames: Record<string, string>,
+  v2Steps: RoutineStep[]
+): RoutineStep[] {
+  const v2ById = new Map(v2Steps.map((s) => [s.id, s]));
+  return steps.map((step) => {
+    const legacyName = legacyNames[step.id];
+    const v2Step = v2ById.get(step.id);
+    if (
+      legacyName &&
+      v2Step &&
+      normalizeRoutineText(step.name) === normalizeRoutineText(legacyName)
+    ) {
+      return { ...v2Step };
+    }
+    return step;
+  });
+}
+
+export function migratePlannerData(data: PlannerData): PlannerData {
+  if ((data.migrationVersion ?? 0) >= CURRENT_MIGRATION_VERSION) {
+    return data;
+  }
+
+  const freshSeed = createSeed2027Planner();
+
+  const nextTemplate = matchesLegacySignature(data.template, LEGACY_V1_PHASE1_SIGNATURE)
+    ? cloneTemplate(PHASE1_TEMPLATE)
+    : data.template;
+
+  const isLegacyOrMissingPhase2 =
+    !data.templatePhase2 ||
+    data.templatePhase2.length === 0 ||
+    matchesLegacySignature(data.templatePhase2, LEGACY_V1_PHASE2_SIGNATURE);
+  const nextTemplatePhase2 = isLegacyOrMissingPhase2
+    ? cloneTemplate(PHASE2_TEMPLATE)
+    : data.templatePhase2;
+
+  const nextTemplatePhase2ByWeekday = clonePhase2ByWeekday();
+  if (data.templatePhase2ByWeekday) {
+    for (const wk of WEEKDAY_KEYS) {
+      const existing = data.templatePhase2ByWeekday[wk];
+      if (existing && existing.length > 0) {
+        nextTemplatePhase2ByWeekday[wk] = existing;
+      }
+    }
+  }
+
+  const nextBase: PlannerData = {
+    ...data,
+    template: nextTemplate,
+    templatePhase2: nextTemplatePhase2,
+    templatePhase2ByWeekday: nextTemplatePhase2ByWeekday,
+  };
+
+  const nextDays: Record<string, DayData> = {};
+  for (const [dk, day] of Object.entries(data.days)) {
+    nextDays[dk] = migrateDayRecord(day, dk, nextBase);
+  }
+
+  const v2HabitsById = new Map(freshSeed.habits.map((h) => [h.id, h]));
+  const nextHabits: HabitItem[] = [];
+  for (const habit of data.habits) {
+    if (habit.id === 'h-b5') {
+      const log = data.habitLog['h-b5'];
+      const hasLoggedEntries = Boolean(log && Object.values(log).some(Boolean));
+      if (habit.name === LEGACY_V1_HB5_NAME && !hasLoggedEntries) {
+        continue;
+      }
+      nextHabits.push(habit);
+      continue;
+    }
+    const legacyName = LEGACY_V1_HABIT_NAMES[habit.id];
+    const v2Habit = v2HabitsById.get(habit.id);
+    if (legacyName && v2Habit && habit.name === legacyName) {
+      nextHabits.push({ ...habit, name: v2Habit.name });
+    } else {
+      nextHabits.push(habit);
+    }
+  }
+
+  return {
+    ...nextBase,
+    days: nextDays,
+    habits: nextHabits,
+    routines: {
+      morning: migrateRoutineSteps(
+        data.routines.morning,
+        LEGACY_V1_MORNING_STEPS,
+        freshSeed.routines.morning
+      ),
+      evening: migrateRoutineSteps(
+        data.routines.evening,
+        LEGACY_V1_EVENING_STEPS,
+        freshSeed.routines.evening
+      ),
+    },
+    migrationVersion: CURRENT_MIGRATION_VERSION,
+  };
+}
+
 export function loadStoredPlanner(): PlannerData {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
       const normalized = normalizePlannerData(parsed);
-      if (normalized) return normalized;
+      if (normalized) {
+        if ((normalized.migrationVersion ?? 0) < CURRENT_MIGRATION_VERSION) {
+          const migrated = migratePlannerData(normalized);
+          saveStoredPlanner(migrated);
+          return migrated;
+        }
+        return normalized;
+      }
     }
   } catch {
     // Fallback cleanly to initial personalized 2027 planner if storage is unavailable or corrupted

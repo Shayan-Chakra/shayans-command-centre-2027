@@ -18,6 +18,25 @@ export type CurrencyCode = 'INR' | 'USD' | 'EUR';
 export type GroceryCategory = 'Produce' | 'Dairy' | 'Pantry' | 'Other';
 export type ExpenseCategory = 'Food' | 'Transport' | 'Shopping' | 'Home' | 'Health' | 'Fun' | 'Other';
 export type VisionSize = 'normal' | 'tall' | 'wide';
+export type BlockKind =
+  | 'college'
+  | 'study'
+  | 'fitness'
+  | 'rest'
+  | 'meal'
+  | 'travel'
+  | 'career'
+  | 'personal'
+  | 'sleep'
+  | 'break';
+export type WeekdayKey =
+  | 'monday'
+  | 'tuesday'
+  | 'wednesday'
+  | 'thursday'
+  | 'friday'
+  | 'saturday'
+  | 'sunday';
 
 export interface CategoryConfig {
   name: string;
@@ -56,7 +75,9 @@ export interface PlannerProject {
 export interface ScheduleBlock {
   id: string;
   time: string;
+  endTime?: string;
   title: string;
+  kind?: BlockKind;
   done: boolean;
 }
 
@@ -70,11 +91,14 @@ export interface DayData {
   rt: Record<string, boolean>;
   pomo: number;
   sched: ScheduleBlock[];
+  legacyCustom?: boolean;
 }
 
 export interface ScheduleTemplateItem {
   time: string;
+  endTime?: string;
   title: string;
+  kind?: BlockKind;
 }
 
 export interface RoutineStep {
@@ -209,6 +233,8 @@ export interface PlannerData {
   days: Record<string, DayData>;
   template: ScheduleTemplateItem[];
   templatePhase2?: ScheduleTemplateItem[];
+  templatePhase2ByWeekday?: Record<WeekdayKey, ScheduleTemplateItem[]>;
+  migrationVersion?: number;
   routines: {
     morning: RoutineStep[];
     evening: RoutineStep[];

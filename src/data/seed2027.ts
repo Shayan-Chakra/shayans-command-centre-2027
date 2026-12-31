@@ -1,39 +1,200 @@
-import { PlannerData, ScheduleTemplateItem } from '../types/planner';
+import {
+  PlannerData,
+  ScheduleBlock,
+  ScheduleTemplateItem,
+  WeekdayKey,
+} from '../types/planner';
 import { getKolkataTodayKey } from '../utils/dates';
 
+export const CURRENT_MIGRATION_VERSION = 2;
+
 export const PHASE1_TEMPLATE: ScheduleTemplateItem[] = [
-  { time: '07:30', title: 'Wake up, hydrate & morning mobility' },
-  { time: '08:15', title: 'Breakfast & calm morning start' },
-  { time: '09:00', title: 'Banking 1 (1 hr): Quant — Viral Math & DI' },
-  { time: '10:00', title: 'Banking 2 (1 hr): Reasoning Ability' },
-  { time: '11:00', title: 'Banking 3 (1 hr): English — Editorial & RC' },
-  { time: '12:00', title: 'Banking 4 (1 hr): Banking & General Awareness' },
-  { time: '13:15', title: 'Lunch & midday breather' },
-  { time: '14:00', title: 'Banking 5 (1 hr): Editable Subject 5' },
-  { time: '15:30', title: 'Protected afternoon rest / recovery' },
-  { time: '17:00', title: 'SOC Career Prep & Technical Labs (CyberChef / Wazuh)' },
-  { time: '18:15', title: 'Physical training / Fitness consistency' },
-  { time: '19:30', title: 'Dinner (7:30 PM – 8:00 PM)' },
-  { time: '20:15', title: 'Partner time, family & personal rest' },
-  { time: '22:00', title: 'Unwind, review tomorrow & sleep' },
+  { time: '00:00', endTime: '06:15', title: 'Sleep', kind: 'sleep' },
+  { time: '06:15', endTime: '06:30', title: 'Wake Up', kind: 'personal' },
+  { time: '06:30', endTime: '07:30', title: 'Exercise / Home Workout', kind: 'fitness' },
+  { time: '07:30', endTime: '08:00', title: 'Freshen Up and Preparation', kind: 'personal' },
+  { time: '08:00', endTime: '09:30', title: 'Quantitative Aptitude — Study', kind: 'study' },
+  { time: '09:30', endTime: '10:00', title: 'Breakfast', kind: 'meal' },
+  { time: '10:00', endTime: '11:30', title: 'Reasoning — Study', kind: 'study' },
+  { time: '11:30', endTime: '12:30', title: 'English — Study', kind: 'study' },
+  { time: '12:30', endTime: '13:30', title: 'Bath and Lunch', kind: 'meal' },
+  { time: '13:30', endTime: '14:30', title: 'Banking Mock Test', kind: 'study' },
+  { time: '14:30', endTime: '15:30', title: 'Banking Awareness — Study', kind: 'study' },
+  { time: '15:30', endTime: '17:00', title: 'Afternoon Rest / Nap', kind: 'rest' },
+  { time: '17:00', endTime: '17:15', title: 'Refresh', kind: 'break' },
+  { time: '17:15', endTime: '18:15', title: 'Cybersecurity Preparation', kind: 'career' },
+  { time: '18:15', endTime: '19:00', title: 'TryHackMe Lab Practice', kind: 'career' },
+  { time: '19:00', endTime: '19:45', title: 'Quantitative Aptitude — Practice', kind: 'study' },
+  { time: '19:45', endTime: '20:30', title: 'English — Practice', kind: 'study' },
+  { time: '20:30', endTime: '21:15', title: 'Banking Awareness — Practice', kind: 'study' },
+  { time: '21:15', endTime: '22:00', title: 'Reasoning — Practice', kind: 'study' },
+  { time: '22:00', endTime: '23:00', title: 'Dinner and Miscellaneous Work', kind: 'meal' },
+  { time: '23:00', endTime: '00:00', title: 'Partner Call', kind: 'personal' },
 ];
 
-export const PHASE2_TEMPLATE: ScheduleTemplateItem[] = [
-  { time: '07:00', title: 'Banking 1 (1 hr): Quant — Viral Math & DI' },
-  { time: '08:00', title: 'Banking 2 (1 hr): Reasoning Ability' },
-  { time: '09:00', title: 'Breakfast & MSc college prep' },
-  { time: '10:00', title: 'MSc Digital Forensics — College Classes (Editable)' },
-  { time: '13:30', title: 'College Finish & Return to PG (~2:00 PM · Editable)' },
-  { time: '14:00', title: 'Lunch & settle in at PG' },
-  { time: '14:30', title: 'Banking 3 (1 hr): English — Editorial & RC' },
-  { time: '15:30', title: 'Protected Afternoon Nap & Recovery (3:30–5:00 PM)' },
-  { time: '17:00', title: 'SQLiteVerify Research (5:00–6:00 PM · Attendance pending)' },
-  { time: '18:15', title: 'Physical training / Fitness consistency' },
-  { time: '19:30', title: 'Dinner (7:30 PM – 8:00 PM)' },
-  { time: '20:00', title: 'Banking 4 (1 hr): Banking & General Awareness' },
-  { time: '21:00', title: 'Banking 5 (1 hr): Editable Subject 5' },
-  { time: '22:00', title: 'Partner time, mental peace & sleep prep' },
+const PHASE2_MORNING: ScheduleTemplateItem[] = [
+  { time: '00:00', endTime: '06:15', title: 'Sleep', kind: 'sleep' },
+  { time: '06:15', endTime: '06:30', title: 'Wake Up', kind: 'personal' },
+  { time: '06:30', endTime: '07:30', title: 'Gym / Exercise', kind: 'fitness' },
+  { time: '07:30', endTime: '08:00', title: 'Freshen Up + Breakfast', kind: 'meal' },
 ];
+
+const PHASE2_CYBER_1715: ScheduleTemplateItem[] = [
+  { time: '17:15', endTime: '18:15', title: 'Cybersecurity Preparation', kind: 'career' },
+  { time: '18:15', endTime: '19:00', title: 'TryHackMe Lab', kind: 'career' },
+];
+
+const PHASE2_CYBER_1730: ScheduleTemplateItem[] = [
+  { time: '17:30', endTime: '18:15', title: 'Cybersecurity Preparation', kind: 'career' },
+  { time: '18:15', endTime: '19:00', title: 'TryHackMe Lab', kind: 'career' },
+];
+
+const PHASE2_EVENING_BANKING_PRACTICE: ScheduleTemplateItem[] = [
+  { time: '19:00', endTime: '19:45', title: 'Quant Practice', kind: 'study' },
+  { time: '19:45', endTime: '20:30', title: 'English Practice', kind: 'study' },
+  { time: '20:30', endTime: '21:15', title: 'Banking Awareness', kind: 'study' },
+  { time: '21:15', endTime: '22:00', title: 'Reasoning Practice', kind: 'study' },
+];
+
+const PHASE2_NIGHT: ScheduleTemplateItem[] = [
+  { time: '22:00', endTime: '23:00', title: 'Dinner + Miscellaneous Work', kind: 'meal' },
+  { time: '23:00', endTime: '00:00', title: 'Partner Call', kind: 'personal' },
+];
+
+function buildPhase2Day(
+  daytime: ScheduleTemplateItem[],
+  cyberBlocks: ScheduleTemplateItem[]
+): ScheduleTemplateItem[] {
+  return [
+    ...PHASE2_MORNING,
+    ...daytime,
+    ...cyberBlocks,
+    ...PHASE2_EVENING_BANKING_PRACTICE,
+    ...PHASE2_NIGHT,
+  ].map((item) => ({ ...item }));
+}
+
+export const PHASE2_TEMPLATES_BY_WEEKDAY: Record<WeekdayKey, ScheduleTemplateItem[]> = {
+  monday: buildPhase2Day(
+    [
+      { time: '08:00', endTime: '08:45', title: 'Banking Awareness', kind: 'study' },
+      { time: '08:45', endTime: '09:00', title: 'Travel to College', kind: 'travel' },
+      { time: '09:00', endTime: '09:50', title: 'COLLEGE — FAO/CRCAI Class', kind: 'college' },
+      { time: '09:50', endTime: '10:45', title: 'College Gap — Break / Independent Study', kind: 'break' },
+      { time: '10:45', endTime: '11:00', title: 'Research Attendance Buffer', kind: 'break' },
+      { time: '11:00', endTime: '11:55', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '11:55', endTime: '12:00', title: 'Short Break', kind: 'break' },
+      { time: '12:00', endTime: '12:50', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '12:50', endTime: '13:40', title: 'Lunch', kind: 'meal' },
+      { time: '13:40', endTime: '14:35', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '14:35', endTime: '14:40', title: 'Short Break', kind: 'break' },
+      { time: '14:40', endTime: '15:30', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '15:30', endTime: '15:45', title: 'Return to PG', kind: 'travel' },
+      { time: '15:45', endTime: '17:00', title: 'Afternoon Rest', kind: 'rest' },
+    ],
+    PHASE2_CYBER_1715
+  ),
+  tuesday: buildPhase2Day(
+    [
+      { time: '08:00', endTime: '09:00', title: 'Banking Mock Test', kind: 'study' },
+      { time: '09:00', endTime: '09:45', title: 'Mock Test Analysis', kind: 'study' },
+      { time: '09:45', endTime: '11:00', title: 'Preparation + Travel', kind: 'travel' },
+      { time: '11:00', endTime: '11:55', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '11:55', endTime: '12:00', title: 'Short Break', kind: 'break' },
+      { time: '12:00', endTime: '12:50', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '12:50', endTime: '13:40', title: 'Lunch', kind: 'meal' },
+      { time: '13:40', endTime: '14:35', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '14:35', endTime: '14:40', title: 'Short Break', kind: 'break' },
+      { time: '14:40', endTime: '15:30', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '15:30', endTime: '15:40', title: 'Transition to Class', kind: 'travel' },
+      { time: '15:40', endTime: '16:30', title: 'COLLEGE — FAO/CRCAI Class', kind: 'college' },
+      { time: '16:30', endTime: '16:45', title: 'Return to PG', kind: 'travel' },
+      { time: '16:45', endTime: '17:30', title: 'Rest', kind: 'rest' },
+    ],
+    PHASE2_CYBER_1730
+  ),
+  wednesday: buildPhase2Day(
+    [
+      { time: '08:00', endTime: '09:30', title: 'Reasoning Preparation', kind: 'study' },
+      { time: '09:30', endTime: '10:15', title: 'English Practice', kind: 'study' },
+      { time: '10:15', endTime: '11:00', title: 'Preparation + Travel', kind: 'travel' },
+      { time: '11:00', endTime: '11:55', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '11:55', endTime: '12:00', title: 'Short Break', kind: 'break' },
+      { time: '12:00', endTime: '12:50', title: 'COLLEGE — FAO/CRCAI Class', kind: 'college' },
+      { time: '12:50', endTime: '13:40', title: 'Lunch', kind: 'meal' },
+      { time: '13:40', endTime: '14:35', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '14:35', endTime: '14:40', title: 'Short Break', kind: 'break' },
+      { time: '14:40', endTime: '15:30', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '15:30', endTime: '15:45', title: 'Return to PG', kind: 'travel' },
+      { time: '15:45', endTime: '17:00', title: 'Rest', kind: 'rest' },
+    ],
+    PHASE2_CYBER_1715
+  ),
+  thursday: buildPhase2Day(
+    [
+      { time: '08:00', endTime: '09:30', title: 'Quant Preparation', kind: 'study' },
+      { time: '09:30', endTime: '10:15', title: 'Banking Awareness', kind: 'study' },
+      { time: '10:15', endTime: '11:00', title: 'Preparation + Travel', kind: 'travel' },
+      { time: '11:00', endTime: '11:55', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '11:55', endTime: '12:00', title: 'Short Break', kind: 'break' },
+      { time: '12:00', endTime: '12:50', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '12:50', endTime: '13:40', title: 'Lunch', kind: 'meal' },
+      { time: '13:40', endTime: '14:35', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '14:35', endTime: '14:40', title: 'Short Break', kind: 'break' },
+      { time: '14:40', endTime: '15:30', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '15:30', endTime: '15:45', title: 'Return to PG', kind: 'travel' },
+      { time: '15:45', endTime: '17:00', title: 'Rest', kind: 'rest' },
+    ],
+    PHASE2_CYBER_1715
+  ),
+  friday: buildPhase2Day(
+    [
+      { time: '08:00', endTime: '09:30', title: 'English Preparation', kind: 'study' },
+      { time: '09:30', endTime: '10:00', title: 'Travel', kind: 'travel' },
+      { time: '10:00', endTime: '11:25', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '11:25', endTime: '11:30', title: 'Short Break', kind: 'break' },
+      { time: '11:30', endTime: '12:50', title: 'COLLEGE — SQLiteVerify Research', kind: 'college' },
+      { time: '12:50', endTime: '13:40', title: 'Lunch', kind: 'meal' },
+      { time: '13:40', endTime: '14:40', title: 'Banking Mock Test', kind: 'study' },
+      { time: '14:40', endTime: '15:25', title: 'Mock Test Analysis', kind: 'study' },
+      { time: '15:25', endTime: '15:40', title: 'Preparation for Class', kind: 'travel' },
+      { time: '15:40', endTime: '16:30', title: 'COLLEGE — FAO/CRCAI Class', kind: 'college' },
+      { time: '16:30', endTime: '16:45', title: 'Return to PG', kind: 'travel' },
+      { time: '16:45', endTime: '17:30', title: 'Rest', kind: 'rest' },
+    ],
+    PHASE2_CYBER_1730
+  ),
+  saturday: buildPhase2Day(
+    [
+      { time: '08:00', endTime: '09:00', title: 'Travel + College Preparation', kind: 'travel' },
+      { time: '09:00', endTime: '10:20', title: 'COLLEGE — Seminar', kind: 'college' },
+      { time: '10:20', endTime: '10:30', title: 'Break', kind: 'break' },
+      { time: '10:30', endTime: '11:50', title: 'COLLEGE — Seminar', kind: 'college' },
+      { time: '11:50', endTime: '12:00', title: 'Break', kind: 'break' },
+      { time: '12:00', endTime: '12:50', title: 'COLLEGE — Seminar', kind: 'college' },
+      { time: '12:50', endTime: '13:40', title: 'Lunch', kind: 'meal' },
+      { time: '13:40', endTime: '13:55', title: 'Return to PG', kind: 'travel' },
+      { time: '13:55', endTime: '14:55', title: 'Banking Mock Test', kind: 'study' },
+      { time: '14:55', endTime: '15:40', title: 'Mock Test Analysis', kind: 'study' },
+      { time: '15:40', endTime: '17:00', title: 'Rest', kind: 'rest' },
+    ],
+    PHASE2_CYBER_1715
+  ),
+  sunday: buildPhase2Day(
+    [
+      { time: '08:00', endTime: '09:30', title: 'Quant Preparation', kind: 'study' },
+      { time: '09:30', endTime: '11:00', title: 'Reasoning Preparation', kind: 'study' },
+      { time: '11:00', endTime: '12:30', title: 'English Preparation', kind: 'study' },
+      { time: '12:30', endTime: '13:30', title: 'Bath + Lunch', kind: 'meal' },
+      { time: '13:30', endTime: '14:30', title: 'Banking Mock Test', kind: 'study' },
+      { time: '14:30', endTime: '15:30', title: 'Banking Awareness', kind: 'study' },
+      { time: '15:30', endTime: '17:00', title: 'Rest', kind: 'rest' },
+    ],
+    PHASE2_CYBER_1715
+  ),
+};
+
+export const PHASE2_TEMPLATE: ScheduleTemplateItem[] = PHASE2_TEMPLATES_BY_WEEKDAY.tuesday;
 
 const BLANK_TEMPLATE: ScheduleTemplateItem[] = [
   { time: '08:00', title: 'Wake up & stretch' },
@@ -51,11 +212,27 @@ const BLANK_TEMPLATE: ScheduleTemplateItem[] = [
   { time: '22:00', title: 'Sleep' },
 ];
 
-function toBlocks(tpl: ScheduleTemplateItem[]) {
+function cloneWeekdayTemplates(
+  source: Record<WeekdayKey, ScheduleTemplateItem[]>
+): Record<WeekdayKey, ScheduleTemplateItem[]> {
+  return {
+    monday: source.monday.map((x) => ({ ...x })),
+    tuesday: source.tuesday.map((x) => ({ ...x })),
+    wednesday: source.wednesday.map((x) => ({ ...x })),
+    thursday: source.thursday.map((x) => ({ ...x })),
+    friday: source.friday.map((x) => ({ ...x })),
+    saturday: source.saturday.map((x) => ({ ...x })),
+    sunday: source.sunday.map((x) => ({ ...x })),
+  };
+}
+
+function toBlocks(tpl: ScheduleTemplateItem[]): ScheduleBlock[] {
   return tpl.map((item, idx) => ({
     id: `b${idx}`,
     time: item.time,
+    ...(item.endTime ? { endTime: item.endTime } : {}),
     title: item.title,
+    ...(item.kind ? { kind: item.kind } : {}),
     done: false,
   }));
 }
@@ -87,6 +264,8 @@ export function createBlankPlanner(): PlannerData {
     days: {},
     template: BLANK_TEMPLATE.map((x) => ({ ...x })),
     templatePhase2: PHASE2_TEMPLATE.map((x) => ({ ...x })),
+    templatePhase2ByWeekday: cloneWeekdayTemplates(PHASE2_TEMPLATES_BY_WEEKDAY),
+    migrationVersion: CURRENT_MIGRATION_VERSION,
     routines: {
       morning: [
         { id: 'm0', name: 'Drink a glass of water', time: '08:00', from: '2000-01-01', until: '' },
@@ -171,7 +350,7 @@ export function createSeed2027Planner(): PlannerData {
         id: 't-p1-1',
         title: 'Shortlist Kolkata SOC Analyst target companies & job boards',
         date: '2027-01-01',
-        time: '17:00',
+        time: '17:15',
         cat: 'work',
         project: 'p1',
         pri: 3,
@@ -180,9 +359,9 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p1-2',
-        title: 'Practice set: Viral Math & Data Interpretation (1 hr practice, not lecture)',
+        title: 'Quantitative Aptitude: Viral Math & Data Interpretation (study + practice beyond lecture)',
         date: '2027-01-01',
-        time: '09:00',
+        time: '08:00',
         cat: 'work',
         project: 'p4',
         pri: 3,
@@ -202,9 +381,9 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p1-4',
-        title: 'Protect evening partner check-in & calm downtime',
+        title: 'Protect 11:00 PM Partner Call & calm downtime',
         date: '2027-01-01',
-        time: '20:15',
+        time: '23:00',
         cat: 'personal',
         project: '',
         pri: 2,
@@ -215,7 +394,7 @@ export function createSeed2027Planner(): PlannerData {
         id: 't-p1-5',
         title: 'Set 2027 monthly living budget baseline in Money tab',
         date: '2027-01-01',
-        time: '21:00',
+        time: '22:30',
         cat: 'home',
         project: '',
         pri: 1,
@@ -224,9 +403,9 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p1-6',
-        title: 'CyberChef hands-on lab: decoding, hashing & log extraction recipes',
+        title: 'TryHackMe & CyberChef hands-on lab: decoding, hashing & log extraction recipes',
         date: '2027-01-02',
-        time: '17:00',
+        time: '18:15',
         cat: 'work',
         project: 'p1',
         pri: 2,
@@ -235,7 +414,7 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p1-7',
-        title: 'Reasoning Ability timed puzzle practice & mistake review (1 hr)',
+        title: 'Reasoning study & timed puzzle practice + mistake review',
         date: '2027-01-02',
         time: '10:00',
         cat: 'work',
@@ -248,7 +427,7 @@ export function createSeed2027Planner(): PlannerData {
         id: 't-p1-8',
         title: 'Wazuh SIEM planned learning: agent setup & alert rule triage',
         date: '2027-01-03',
-        time: '17:00',
+        time: '17:15',
         cat: 'work',
         project: 'p1',
         pri: 3,
@@ -257,9 +436,9 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p1-9',
-        title: 'English editorial comprehension & accuracy review (1 hr)',
+        title: 'English editorial comprehension & accuracy review',
         date: '2027-01-03',
-        time: '11:00',
+        time: '11:30',
         cat: 'work',
         project: 'p4',
         pri: 2,
@@ -270,7 +449,7 @@ export function createSeed2027Planner(): PlannerData {
         id: 't-p1-10',
         title: 'Submit first wave of SOC Analyst applications (Kolkata)',
         date: '2027-01-05',
-        time: '17:00',
+        time: '17:15',
         cat: 'work',
         project: 'p1',
         pri: 3,
@@ -279,9 +458,9 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p1-11',
-        title: 'SOC interview prep: Wireshark packet triage & Nmap/Burp scenarios',
+        title: 'TryHackMe & SOC interview prep: Wireshark packet triage & Nmap/Burp scenarios',
         date: '2027-01-08',
-        time: '17:00',
+        time: '18:15',
         cat: 'work',
         project: 'p1',
         pri: 2,
@@ -291,9 +470,9 @@ export function createSeed2027Planner(): PlannerData {
       // Phase 2 (Jan 19 onward): MSc College & SQLiteVerify individual sessions (attendance NEVER auto-completed)
       {
         id: 't-p2-1',
-        title: 'Update MSc Digital Forensics timetable & PG return buffer (~2:00 PM)',
+        title: 'Confirm MSc Digital Forensics Mon–Sat timetable & PG return buffers',
         date: '2027-01-19',
-        time: '13:30',
+        time: '15:40',
         cat: 'work',
         project: 'p3',
         pri: 3,
@@ -302,9 +481,9 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p2-2',
-        title: 'SQLiteVerify Session #1 · 17:00–18:00 (60m) · Attendance Pending: Environment & test DB corpus',
+        title: 'SQLiteVerify Session #1 · Tue 11:00–15:30 · Mark attendance within 15 min of start: Environment & test DB corpus',
         date: '2027-01-19',
-        time: '17:00',
+        time: '11:00',
         cat: 'work',
         project: 'p2',
         pri: 3,
@@ -313,9 +492,9 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p2-3',
-        title: 'Confirm all 5 Banking 1-hr slots stay intact alongside college',
+        title: 'Confirm all 4 Banking subjects (Quant, Reasoning, English, Banking Awareness) stay intact alongside college',
         date: '2027-01-19',
-        time: '20:00',
+        time: '19:00',
         cat: 'work',
         project: 'p4',
         pri: 2,
@@ -324,9 +503,9 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 't-p2-4',
-        title: 'SQLiteVerify Session #2 · 17:00–18:00 (60m) · Attendance Pending: Page header & WAL checks',
+        title: 'SQLiteVerify Session #2 · Wed 11:00–15:30 · Mark attendance within 15 min of start: Page header & WAL checks',
         date: '2027-01-20',
-        time: '17:00',
+        time: '11:00',
         cat: 'work',
         project: 'p2',
         pri: 3,
@@ -379,17 +558,6 @@ export function createSeed2027Planner(): PlannerData {
         top: false,
       },
       {
-        id: 't-bl-5',
-        title: 'Banking Prep: Rename & finalize Subject 5 syllabus',
-        date: '',
-        time: '',
-        cat: 'work',
-        project: 'p4',
-        pri: 2,
-        done: false,
-        top: false,
-      },
-      {
         id: 't-bl-6',
         title: 'Log SOC Analyst interviews attended & post-interview feedback',
         date: '',
@@ -422,45 +590,46 @@ export function createSeed2027Planner(): PlannerData {
         supps: {},
         rt: {},
         pomo: 0,
-        sched: toBlocks(PHASE2_TEMPLATE),
+        sched: toBlocks(PHASE2_TEMPLATES_BY_WEEKDAY.tuesday),
       },
     },
     template: PHASE1_TEMPLATE.map((x) => ({ ...x })),
     templatePhase2: PHASE2_TEMPLATE.map((x) => ({ ...x })),
+    templatePhase2ByWeekday: cloneWeekdayTemplates(PHASE2_TEMPLATES_BY_WEEKDAY),
+    migrationVersion: CURRENT_MIGRATION_VERSION,
     routines: {
       morning: [
         // Phase 1: Jan 1 - Jan 18, 2027
-        { id: 'm-p1-0', name: 'Drink a glass of water', time: '07:30', from: '2027-01-01', until: '2027-01-18' },
-        { id: 'm-p1-1', name: 'Morning mobility & sunlight', time: '07:45', from: '2027-01-01', until: '2027-01-18' },
-        { id: 'm-p1-2', name: 'Calm breakfast', time: '08:15', from: '2027-01-01', until: '2027-01-18' },
-        { id: 'm-p1-3', name: 'Review today’s 5 banking slots & SOC priority', time: '08:50', from: '2027-01-01', until: '2027-01-18' },
+        { id: 'm-p1-0', name: 'Wake up & hydrate (6:15 AM)', time: '06:15', from: '2027-01-01', until: '2027-01-18' },
+        { id: 'm-p1-1', name: 'Exercise / Home Workout (6:30–7:30 AM)', time: '06:30', from: '2027-01-01', until: '2027-01-18' },
+        { id: 'm-p1-2', name: 'Freshen up & prep for Quantitative Aptitude', time: '07:30', from: '2027-01-01', until: '2027-01-18' },
+        { id: 'm-p1-3', name: 'Breakfast (9:30–10:00 AM)', time: '09:30', from: '2027-01-01', until: '2027-01-18' },
         // Phase 2: Jan 19 - Dec 31, 2027
-        { id: 'm-p2-0', name: 'Drink a glass of water', time: '06:30', from: '2027-01-19', until: '' },
-        { id: 'm-p2-1', name: 'Quick morning stretch before Banking 1', time: '06:45', from: '2027-01-19', until: '' },
-        { id: 'm-p2-2', name: 'Breakfast & pack MSc college kit', time: '09:00', from: '2027-01-19', until: '' },
-        { id: 'm-p2-3', name: 'Check college end time & PG return buffer', time: '09:30', from: '2027-01-19', until: '' },
+        { id: 'm-p2-0', name: 'Wake up & hydrate (6:15 AM)', time: '06:15', from: '2027-01-19', until: '' },
+        { id: 'm-p2-1', name: 'Gym / Exercise (6:30–7:30 AM)', time: '06:30', from: '2027-01-19', until: '' },
+        { id: 'm-p2-2', name: 'Freshen up + Breakfast (7:30–8:00 AM)', time: '07:30', from: '2027-01-19', until: '' },
+        { id: 'm-p2-3', name: 'Pack college kit & check SQLiteVerify attendance window (within 15 min of start)', time: '07:50', from: '2027-01-19', until: '' },
       ],
       evening: [
         // Phase 1: Jan 1 - Jan 18, 2027
-        { id: 'e-p1-0', name: 'Dinner (7:30–8:00 PM)', time: '19:30', from: '2027-01-01', until: '2027-01-18' },
-        { id: 'e-p1-1', name: 'Partner check-in & unhurried presence', time: '20:15', from: '2027-01-01', until: '2027-01-18' },
-        { id: 'e-p1-2', name: 'Log banking practice mistakes & pending topics', time: '21:30', from: '2027-01-01', until: '2027-01-18' },
-        { id: 'e-p1-3', name: 'Phone away & calm sleep prep', time: '22:00', from: '2027-01-01', until: '2027-01-18' },
+        { id: 'e-p1-0', name: 'Log 4 Banking subjects practice & mistakes', time: '21:50', from: '2027-01-01', until: '2027-01-18' },
+        { id: 'e-p1-1', name: 'Dinner and Miscellaneous Work (10:00–11:00 PM)', time: '22:00', from: '2027-01-01', until: '2027-01-18' },
+        { id: 'e-p1-2', name: 'Partner Call (11:00 PM – 12:00 AM)', time: '23:00', from: '2027-01-01', until: '2027-01-18' },
+        { id: 'e-p1-3', name: 'Lights out & sleep by 12:00 AM', time: '23:55', from: '2027-01-01', until: '2027-01-18' },
         // Phase 2: Jan 19 - Dec 31, 2027
-        { id: 'e-p2-0', name: 'Verify SQLiteVerify attendance & progress log', time: '18:00', from: '2027-01-19', until: '' },
-        { id: 'e-p2-1', name: 'Dinner (7:30–8:00 PM)', time: '19:30', from: '2027-01-19', until: '' },
-        { id: 'e-p2-2', name: 'Partner time, mental peace & decompression', time: '22:00', from: '2027-01-19', until: '' },
-        { id: 'e-p2-3', name: 'Pack for tomorrow & sleep', time: '22:45', from: '2027-01-19', until: '' },
+        { id: 'e-p2-0', name: 'Verify SQLiteVerify attendance (within 15 min of start) & log progress', time: '17:00', from: '2027-01-19', until: '' },
+        { id: 'e-p2-1', name: 'Dinner + Miscellaneous Work (10:00–11:00 PM)', time: '22:00', from: '2027-01-19', until: '' },
+        { id: 'e-p2-2', name: 'Partner Call (11:00 PM – 12:00 AM)', time: '23:00', from: '2027-01-19', until: '' },
+        { id: 'e-p2-3', name: 'Lights out & sleep by 12:00 AM', time: '23:55', from: '2027-01-19', until: '' },
       ],
     },
     supps: [],
     habits: [
-      { id: 'h-b1', name: 'Banking 1 (1h): Quant · Viral Math & DI', cat: 'work' },
-      { id: 'h-b2', name: 'Banking 2 (1h): Reasoning Ability', cat: 'work' },
-      { id: 'h-b3', name: 'Banking 3 (1h): English · Editorial & RC', cat: 'work' },
-      { id: 'h-b4', name: 'Banking 4 (1h): Banking & General Awareness', cat: 'work' },
-      { id: 'h-b5', name: 'Banking 5 (1h): Editable Subject 5', cat: 'work' },
-      { id: 'h-fit', name: 'Physical training consistency', cat: 'fitness' },
+      { id: 'h-b1', name: 'Quantitative Aptitude', cat: 'work' },
+      { id: 'h-b2', name: 'Reasoning', cat: 'work' },
+      { id: 'h-b3', name: 'English', cat: 'work' },
+      { id: 'h-b4', name: 'Banking Awareness', cat: 'work' },
+      { id: 'h-fit', name: 'Daily Gym / Exercise — 6:30–7:30 AM', cat: 'fitness' },
       { id: 'h-per', name: 'Partner time & protected rest', cat: 'personal' },
     ],
     habitLog: {},
@@ -490,17 +659,13 @@ export function createSeed2027Planner(): PlannerData {
         id: 'ev-4',
         title: 'SQLiteVerify Technical Research Starts',
         date: '2027-01-19',
-        time: '17:00',
+        time: '11:00',
         cat: 'work',
       },
     ],
     groceries: [],
     meals: {},
-    workouts: [
-      { id: 'wk-1', date: '2027-01-01', type: 'Physical training session', mins: 45, time: '18:15', done: false },
-      { id: 'wk-2', date: '2027-01-02', type: 'Conditioning / steady walk', mins: 35, time: '18:15', done: false },
-      { id: 'wk-3', date: '2027-01-03', type: 'Recovery mobility & walk', mins: 30, time: '18:15', done: false },
-    ],
+    workouts: [],
     notes: [
       {
         id: 'n-profile',
@@ -536,13 +701,22 @@ export function createSeed2027Planner(): PlannerData {
         id: 'n-sqlite',
         title: 'SQLiteVerify — Research Attendance & Session Log (Starts Jan 19)',
         body: [
-          'Start Date: January 19, 2027 (DO NOT treat as compulsory daily college research during Jan 1–18)',
-          'Rule: Every research hour requires explicit attendance. Never mark complete automatically just because scheduled.',
+          'Start Date: January 19, 2027 (DO NOT treat as compulsory daily college research during Jan 1–18).',
+          'Attendance Rule: Mark attendance explicitly within 15 minutes of the scheduled research start. Never auto-complete just because scheduled.',
+          'Schedule Rule: Research runs during scheduled Mon–Fri college hours ONLY (no 17:00 evening research block; evenings are reserved for Cybersecurity/TryHackMe and Banking practice).',
           'Publication Rule: Prioritize 2–3 high-quality papers over publishing many papers at the expense of career prep.',
           '',
+          '=== MON–FRI COLLEGE RESEARCH SCHEDULE (PHASE 2) ===',
+          '• Monday: 10:45–11:00 Research Attendance Buffer | 11:00–11:55, 12:00–12:50, 13:40–14:35, 14:40–15:30 COLLEGE — SQLiteVerify Research',
+          '• Tuesday: 11:00–11:55, 12:00–12:50, 13:40–14:35, 14:40–15:30 COLLEGE — SQLiteVerify Research',
+          '• Wednesday: 11:00–11:55, 13:40–14:35, 14:40–15:30 COLLEGE — SQLiteVerify Research (12:00–12:50 FAO/CRCAI Class)',
+          '• Thursday: 11:00–11:55, 12:00–12:50, 13:40–14:35, 14:40–15:30 COLLEGE — SQLiteVerify Research',
+          '• Friday: 10:00–11:25, 11:30–12:50 COLLEGE — SQLiteVerify Research',
+          '• Saturday & Sunday: No scheduled SQLiteVerify Research blocks',
+          '',
           '=== SESSION ATTENDANCE LOG ===',
-          'Date | Start – End | Duration | Attendance (Pending/Present/Missed) | Activities & Progress',
-          '2027-01-19 | 17:00 – 18:00 | 60 min | Pending | Setup SQLiteVerify test corpus & verification baseline',
+          'Date | Start – End | Attendance (Pending/Present/Missed) | Activities & Progress',
+          '2027-01-19 | 11:00 – 15:30 (Tue blocks) | Pending | Setup SQLiteVerify test corpus & verification baseline',
           '',
           '=== PLANNED VS COMPLETED DELIVERABLES ===',
           '[Planned] Forensic SQLite page & WAL integrity verification engine',
@@ -554,21 +728,34 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 'n-banking',
-        title: 'Banking Prep — 5-Subject Study, Practice & Error Log',
+        title: 'Banking Prep — 4-Subject Study, Practice & Error Log',
         body: [
-          'Daily Allocation: 5 subjects × 1 hour each = 5 hours/day (Retained in BOTH Phase 1 and Phase 2).',
+          'Subjects (4 ONLY): Quantitative Aptitude, Reasoning, English, Banking Awareness.',
           'Rule: Watching a lecture ≠ completing practice.',
           '',
-          '1. Quantitative Aptitude (Viral Math & Data Interpretation)',
-          '   - Study time: 1 hr/day | Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
-          '2. Reasoning Ability',
-          '   - Study time: 1 hr/day | Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
-          '3. English (Editorial Reading & Comprehension)',
-          '   - Study time: 1 hr/day | Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
-          '4. Banking / General Awareness',
-          '   - Study time: 1 hr/day | Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
-          '5. [Editable Subject 5 — Rename in Habits / Schedule]',
-          '   - Study time: 1 hr/day | Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
+          '=== PHASE 1 TIMINGS (JAN 1–18, 2027) ===',
+          '• 08:00–09:30 Quantitative Aptitude — Study | 19:00–19:45 Quantitative Aptitude — Practice',
+          '• 10:00–11:30 Reasoning — Study | 21:15–22:00 Reasoning — Practice',
+          '• 11:30–12:30 English — Study | 19:45–20:30 English — Practice',
+          '• 13:30–14:30 Banking Mock Test',
+          '• 14:30–15:30 Banking Awareness — Study | 20:30–21:15 Banking Awareness — Practice',
+          '',
+          '=== PHASE 2 TIMINGS (JAN 19 ONWARD) ===',
+          '• Daily Evening Practice (Mon–Sun): 19:00–19:45 Quant Practice | 19:45–20:30 English Practice | 20:30–21:15 Banking Awareness | 21:15–22:00 Reasoning Practice',
+          '• Morning / Midday Slots by Day:',
+          '  - Mon: 08:00–08:45 Banking Awareness',
+          '  - Tue: 08:00–09:00 Banking Mock Test | 09:00–09:45 Mock Test Analysis',
+          '  - Wed: 08:00–09:30 Reasoning Preparation | 09:30–10:15 English Practice',
+          '  - Thu: 08:00–09:30 Quant Preparation | 09:30–10:15 Banking Awareness',
+          '  - Fri: 08:00–09:30 English Preparation | 13:40–14:40 Banking Mock Test | 14:40–15:25 Mock Test Analysis',
+          '  - Sat: 13:55–14:55 Banking Mock Test | 14:55–15:40 Mock Test Analysis',
+          '  - Sun: 08:00–09:30 Quant Preparation | 09:30–11:00 Reasoning Preparation | 11:00–12:30 English Preparation | 13:30–14:30 Banking Mock Test | 14:30–15:30 Banking Awareness',
+          '',
+          '=== SUBJECT ERROR & REVISION LOG ===',
+          '1. Quantitative Aptitude — Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
+          '2. Reasoning — Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
+          '3. English — Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
+          '4. Banking Awareness — Topics completed: | Practice Qs: | Revision: | Accuracy/Mistakes: | Pending:',
         ].join('\n'),
         at: new Date('2027-01-01T07:50:00+05:30').getTime(),
       },
@@ -591,11 +778,19 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 'n-msc',
-        title: 'MSc Forensic Science (Digital Forensics) — Editable Timetable',
+        title: 'MSc Forensic Science (Digital Forensics) — Mon–Sat College & PG Return Timetable',
         body: [
-          'College Resumes: January 19, 2027',
-          'Commute Baseline: If college ends ~1:30 PM, reach PG ~2:00 PM (adjust daily blocks when timetable varies).',
-          'Protected Blocks: Afternoon Nap 3:30 PM – 5:00 PM | Dinner 7:30 PM – 8:00 PM.',
+          'College Resumes: January 19, 2027 (Mon–Sat college blocks; Sunday free of college)',
+          'Fixed Morning (Mon–Sun): 00:00–06:15 Sleep | 06:15–06:30 Wake Up | 06:30–07:30 Gym / Exercise | 07:30–08:00 Freshen Up + Breakfast',
+          'Fixed Night (Mon–Sun): 22:00–23:00 Dinner + Miscellaneous Work | 23:00–00:00 Partner Call',
+          '',
+          '=== MON–SAT COLLEGE CLASSES, SEMINARS & PG RETURN ===',
+          '• Monday: Travel 08:45–09:00 | FAO/CRCAI Class 09:00–09:50 | Gap 09:50–10:45 | Buffer 10:45–11:00 | SQLiteVerify 11:00–15:30 (Lunch 12:50–13:40) | Return to PG 15:30–15:45 | Afternoon Rest 15:45–17:00',
+          '• Tuesday: Prep + Travel 09:45–11:00 | SQLiteVerify 11:00–15:30 (Lunch 12:50–13:40) | Transition 15:30–15:40 | FAO/CRCAI Class 15:40–16:30 | Return to PG 16:30–16:45 | Rest 16:45–17:30',
+          '• Wednesday: Prep + Travel 10:15–11:00 | SQLiteVerify 11:00–11:55 | FAO/CRCAI Class 12:00–12:50 | Lunch 12:50–13:40 | SQLiteVerify 13:40–15:30 | Return to PG 15:30–15:45 | Rest 15:45–17:00',
+          '• Thursday: Prep + Travel 10:15–11:00 | SQLiteVerify 11:00–15:30 (Lunch 12:50–13:40) | Return to PG 15:30–15:45 | Rest 15:45–17:00',
+          '• Friday: Travel 09:30–10:00 | SQLiteVerify 10:00–12:50 | Lunch 12:50–13:40 | Mock & Analysis 13:40–15:25 | Prep for Class 15:25–15:40 | FAO/CRCAI Class 15:40–16:30 | Return to PG 16:30–16:45 | Rest 16:45–17:30',
+          '• Saturday: Travel + Prep 08:00–09:00 | Seminar 09:00–10:20, 10:30–11:50, 12:00–12:50 (10-min breaks) | Lunch 12:50–13:40 | Return to PG 13:40–13:55 | Mock & Analysis 13:55–15:40 | Rest 15:40–17:00',
           '',
           'Subjects / Assignments / Deadlines:',
           '- (Add semester papers, practical dates & submission deadlines)',
@@ -652,14 +847,14 @@ export function createSeed2027Planner(): PlannerData {
       },
       {
         id: 'g-banking',
-        title: 'Banking Exam Prep (5 Subjects × 1 Hour Daily)',
+        title: 'Banking Exam Prep (4 Subjects Daily)',
         date: '2027-09-30',
         cat: 'work',
         p: 0,
         ms: [
-          { id: 'gb0', t: 'Sustain daily 1h each for Quant, Reasoning, English, GA & Subject 5', done: false },
+          { id: 'gb0', t: 'Sustain daily study & practice for Quantitative Aptitude, Reasoning, English & Banking Awareness', done: false },
           { id: 'gb1', t: 'Maintain practice questions & mistake logs (beyond lectures)', done: false },
-          { id: 'gb2', t: 'Complete topic-wise revision cycles & timed mocks', done: false },
+          { id: 'gb2', t: 'Complete scheduled Banking Mock Tests & Mock Test Analysis', done: false },
         ],
       },
       {
@@ -669,9 +864,9 @@ export function createSeed2027Planner(): PlannerData {
         cat: 'fitness',
         p: 0,
         ms: [
-          { id: 'gf0', t: 'Build steady Phase 1 training consistency (Jan 1–18)', done: false },
-          { id: 'gf1', t: 'Adapt workout rhythm cleanly with college from Jan 19', done: false },
-          { id: 'gf2', t: 'Protect afternoon recovery (3:30–5:00 PM) & hydration', done: false },
+          { id: 'gf0', t: 'Lock daily 6:30–7:30 AM Exercise / Home Workout in Phase 1 (Jan 1–18)', done: false },
+          { id: 'gf1', t: 'Maintain daily 6:30–7:30 AM Gym / Exercise before college from Jan 19', done: false },
+          { id: 'gf2', t: 'Protect afternoon rest blocks & 00:00–06:15 sleep recovery', done: false },
         ],
       },
       {
@@ -738,7 +933,7 @@ export function createSeed2027Planner(): PlannerData {
         url: '',
         type: 'img',
         emoji: '📚',
-        cap: '5×1h Banking prep · Practice first',
+        cap: '4 Banking subjects · Practice first',
         g: 3,
         size: 'normal',
       },
